@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutsche Bäckerei — Customer Entry Simulation</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #0f0d0a;
+    --surface: #181410;
+    --border:  rgba(210,170,80,0.18);
+    --gold:    #d4aa50;
+    --amber:   #e07b39;
+    --cream:   #f0e6cc;
+    --muted:   #7a6a50;
+    --green:   #6aad7a;
+    --red:     #c05050;
+    --pretzel: #e07b39;
+    --bread:   #c8a060;
+    --cake:    #c06080;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+  }
+
+  body::after {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:999;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.5;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .logo-eyebrow { font-size:9px; letter-spacing:4px; color:var(--gold); text-transform:uppercase; margin-bottom:4px; }
+  .logo-title { font-family:'Cormorant Garamond',serif; font-size:34px; font-weight:600; line-height:1; color:var(--cream); }
+  .logo-title span { color:var(--gold); font-style:italic; }
+  .header-info { font-size:10px; color:var(--muted); border:1px solid var(--border); padding:8px 16px; display:flex; align-items:center; gap:8px; }
+  .dot { width:6px; height:6px; background:var(--green); border-radius:50%; animation:blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* MAIN */
+  .main { max-width: 860px; margin: 0 auto; padding: 40px 24px 60px; }
+
+  /* ENTRY CARD */
+  .entry-card {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 32px; margin-bottom: 24px; position: relative;
+  }
+  .entry-card::before { content:''; position:absolute; top:0; left:0; width:3px; height:100%; background:var(--gold); }
+  .entry-title { font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+  .entry-subtitle { font-family:'Cormorant Garamond',serif; font-size:22px; color:var(--cream); margin-bottom:24px; }
+
+  .input-row { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  .time-field { display:flex; flex-direction:column; gap:8px; }
+  .field-label { font-size:9px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; }
+
+  .time-input {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--cream); font-family:'Space Mono',monospace;
+    font-size:28px; font-weight:700; padding:14px 20px; width:200px;
+    outline:none; transition:border-color 0.2s; letter-spacing:2px;
+  }
+  .time-input:focus { border-color:var(--gold); }
+  .time-input.error { border-color:var(--red); background:rgba(192,80,80,0.06); }
+
+  .params-row { display:flex; gap:12px; flex-wrap:wrap; margin-top:16px; }
+
+  .param-box { background:rgba(255,255,255,0.03); border:1px solid var(--border); padding:14px 18px; flex:1; min-width:160px; }
+  .param-label { font-size:8px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; margin-bottom:8px; display:block; }
+  .param-val   { font-family:'Cormorant Garamond',serif; font-size:22px; color:var(--cream); display:block; margin-bottom:8px; }
+
+  input[type=range] { width:100%; -webkit-appearance:none; height:2px; background:rgba(255,255,255,0.08); outline:none; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:11px; height:11px; background:var(--gold); transform:rotate(45deg); cursor:pointer; }
+
+  .promo-box { background:rgba(255,255,255,0.03); border:1px solid var(--border); padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:20px; flex:1; min-width:200px; }
+  .promo-text .pt-title { font-size:10px; color:var(--cream); margin-bottom:3px; }
+  .promo-text .pt-sub   { font-size:9px; color:var(--muted); }
+
+  .toggle { position:relative; width:44px; height:24px; cursor:pointer; flex-shrink:0; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .toggle-track { position:absolute; inset:0; background:rgba(255,255,255,0.06); border:1px solid var(--border); transition:background 0.3s; }
+  .toggle input:checked + .toggle-track { background:var(--amber); border-color:var(--amber); }
+  .toggle-thumb { position:absolute; top:4px; left:4px; width:14px; height:14px; background:var(--cream); transition:transform 0.3s; }
+  .toggle input:checked ~ .toggle-thumb { transform:translateX(20px); }
+
+  .error-msg {
+    display:none; margin-top:14px; font-size:11px; color:var(--red); line-height:1.7;
+    background:rgba(192,80,80,0.08); border:1px solid rgba(192,80,80,0.3); padding:12px 16px;
+  }
+  .error-msg.show { display:block; }
+
+  .run-btn {
+    width:100%; padding:15px; background:var(--gold); border:none; cursor:pointer; margin-top:20px;
+    font-family:'Space Mono',monospace; font-size:11px; letter-spacing:4px;
+    color:var(--bg); font-weight:700; text-transform:uppercase; transition:background 0.2s, transform 0.1s;
+  }
+  .run-btn:hover { background:#e8c060; }
+  .run-btn:active { transform:scale(0.98); }
+
+  /* RESULTS */
+  .results { display:none; flex-direction:column; gap:16px; }
+  .results.show { display:flex; }
+
+  /* HOUR BANNER */
+  .hour-banner {
+    background:var(--surface); border:1px solid var(--border);
+    padding:22px 28px; display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:12px; border-left:3px solid var(--amber);
+  }
+  .hb-left { display:flex; align-items:center; gap:18px; }
+  .hb-time { font-family:'Cormorant Garamond',serif; font-size:52px; font-weight:600; color:var(--gold); line-height:1; }
+  .hb-label { font-size:9px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; margin-bottom:4px; }
+  .hb-status { font-size:12px; color:var(--cream); margin-bottom:8px; }
+  .peak-tag  { background:rgba(224,123,57,0.15); border:1px solid var(--amber); color:var(--amber); font-size:9px; letter-spacing:2px; text-transform:uppercase; padding:4px 10px; display:none; margin-right:6px; }
+  .promo-tag { background:rgba(106,173,122,0.12); border:1px solid var(--green); color:var(--green); font-size:9px; letter-spacing:2px; text-transform:uppercase; padding:4px 10px; display:none; }
+  .peak-tag.show  { display:inline-block; }
+  .promo-tag.show { display:inline-block; }
+
+  /* STATS */
+  .stat-row { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .stat { background:var(--surface); border:1px solid var(--border); padding:20px; position:relative; }
+  .stat::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; }
+  .stat.s-gold::after  { background:var(--gold); }
+  .stat.s-amber::after { background:var(--amber); }
+  .stat.s-green::after { background:var(--green); }
+  .stat-label { font-size:8px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; margin-bottom:8px; }
+  .stat-value { font-family:'Cormorant Garamond',serif; font-size:36px; font-weight:600; color:var(--cream); line-height:1; }
+  .stat-sub   { font-size:9px; color:var(--muted); margin-top:5px; }
+
+  /* PRODUCT CARDS */
+  .product-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .product-card { background:var(--surface); border:1px solid var(--border); padding:20px; }
+  .pc-pretzel { border-bottom:2px solid var(--pretzel); }
+  .pc-bread   { border-bottom:2px solid var(--bread); }
+  .pc-cake    { border-bottom:2px solid var(--cake); }
+  .p-icon  { font-size:30px; margin-bottom:10px; }
+  .p-name  { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:600; color:var(--cream); margin-bottom:3px; }
+  .p-prob  { font-size:9px; letter-spacing:1px; color:var(--muted); margin-bottom:14px; }
+  .p-unit-label { font-size:9px; color:var(--muted); margin-bottom:4px; }
+  .p-units { font-family:'Cormorant Garamond',serif; font-size:32px; color:var(--cream); line-height:1; }
+  .p-rev   { font-size:13px; color:var(--gold); margin-top:4px; }
+  .prob-bar-bg { height:3px; background:rgba(255,255,255,0.06); margin-top:14px; }
+  .prob-bar    { height:100%; transition:width 0.8s cubic-bezier(.4,0,.2,1); }
+  .pc-pretzel .prob-bar { background:var(--pretzel); }
+  .pc-bread   .prob-bar { background:var(--bread); }
+  .pc-cake    .prob-bar { background:var(--cake); }
+
+  /* BREAKDOWN */
+  .breakdown-card { background:var(--surface); border:1px solid var(--border); padding:24px; }
+  .bc-title { font-size:9px; letter-spacing:3px; color:var(--gold); text-transform:uppercase; margin-bottom:18px; }
+  .breakdown-row { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:11px; align-items:center; gap:8px; }
+  .breakdown-row.header { font-size:8px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; }
+  .breakdown-row:last-child { border-bottom:none; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+  .anim { animation:fadeUp 0.4s ease both; }
+  .d1{animation-delay:0.05s} .d2{animation-delay:0.12s} .d3{animation-delay:0.18s} .d4{animation-delay:0.24s}
+
+  @media(max-width:600px){
+    .stat-row { grid-template-columns:1fr 1fr; }
+    .product-grid { grid-template-columns:1fr; }
+    .time-input { font-size:22px; width:160px; }
+    .hb-time { font-size:36px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo-eyebrow">Verkaufsprognose · Customer Entry Simulation</div>
+    <div class="logo-title">Deutsche <span>Bäckerei</span></div>
+  </div>
+  <div class="header-info">
+    <div class="dot"></div>
+    Open 08:00 – 20:00 &nbsp;·&nbsp; Peak 12:00–14:00
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="entry-card">
+    <div class="entry-title">🚪 Customer Entry</div>
+    <div class="entry-subtitle">Enter the customer's arrival time to see that hour's sales forecast</div>
+
+    <div class="input-row">
+      <div class="time-field">
+        <span class="field-label">Customer Arrival Time</span>
+        <input type="time" id="arrivalTime" class="time-input" value="10:00">
+      </div>
+    </div>
+
+    <div class="params-row">
+      <div class="param-box">
+        <span class="param-label">Base Footfall (customers/hr)</span>
+        <span class="param-val" id="footfallVal">30</span>
+        <input type="range" id="footfall" min="5" max="100" step="1" value="30">
+      </div>
+      <div class="promo-box">
+        <div class="promo-text">
+          <div class="pt-title">Promotional Event</div>
+          <div class="pt-sub">Pretzel probability → 70%</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="promoToggle">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <div class="error-msg" id="errorMsg">
+      ⚠ Wrong input — The bakery is open from 8:00 AM to 8:00 PM only.<br>
+      Please enter a time between 08:00 and 19:59.
+    </div>
+
+    <button class="run-btn" onclick="runSimulation()">▶ Show Hour Forecast</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+
+    <div class="hour-banner anim d1">
+      <div class="hb-left">
+        <div class="hb-time" id="hbTime">--:--</div>
+        <div>
+          <div class="hb-label">Customer Arrived</div>
+          <div class="hb-status" id="hbStatus">—</div>
+          <div style="margin-top:8px;">
+            <span class="peak-tag"  id="peakTag">⚡ Peak Hour</span>
+            <span class="promo-tag" id="promoTag">🎉 Promo Active</span>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Hour Revenue</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:600;color:var(--gold);" id="hbRevenue">$0</div>
+      </div>
+    </div>
+
+    <div class="stat-row anim d2">
+      <div class="stat s-gold">
+        <div class="stat-label">Visitors This Hour</div>
+        <div class="stat-value" id="sVisitors">0</div>
+        <div class="stat-sub" id="sVisitorsSub">—</div>
+      </div>
+      <div class="stat s-amber">
+        <div class="stat-label">Purchasing Customers</div>
+        <div class="stat-value" id="sBuyers">0</div>
+        <div class="stat-sub">50% of visitors buy</div>
+      </div>
+      <div class="stat s-green">
+        <div class="stat-label">Browsing Only</div>
+        <div class="stat-value" id="sBrowse">0</div>
+        <div class="stat-sub">50% don't purchase</div>
+      </div>
+    </div>
+
+    <div class="product-grid anim d3" id="productGrid"></div>
+
+    <div class="breakdown-card anim d4">
+      <div class="bc-title">Sales Breakdown — This Hour</div>
+      <div class="breakdown-row header">
+        <span>Product</span>
+        <span>Probability</span>
+        <span>Units Sold</span>
+        <span>Unit Price</span>
+        <span>Revenue</span>
+      </div>
+      <div id="breakdownRows"></div>
+      <div class="breakdown-row" style="margin-top:8px;border-top:1px solid var(--border);padding-top:14px;border-bottom:none;">
+        <span style="color:var(--gold);font-size:10px;letter-spacing:1px;">TOTAL</span>
+        <span></span>
+        <span style="color:var(--cream);" id="totalUnits">—</span>
+        <span></span>
+        <span style="font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold);" id="totalRev">—</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const PRODUCTS = [
+    { key:'pretzel', icon:'🥨', name:'Pretzel', price:60,  normalProb:0.50, promoProb:0.70, color:'var(--pretzel)' },
+    { key:'bread',   icon:'🍞', name:'Bread',   price:180, normalProb:0.30, promoProb:0.18, color:'var(--bread)'   },
+    { key:'cake',    icon:'🎂', name:'Cake',    price:220, normalProb:0.20, promoProb:0.12, color:'var(--cake)'    },
+  ];
+
+  document.getElementById('footfall').addEventListener('input', function() {
+    document.getElementById('footfallVal').textContent = this.value;
+  });
+
+  function fmt(n) { return '$' + Math.round(n).toLocaleString(); }
+
+  function runSimulation() {
+    const timeStr = document.getElementById('arrivalTime').value;
+    const errorEl = document.getElementById('errorMsg');
+    const inputEl = document.getElementById('arrivalTime');
+
+    // No input
+    if (!timeStr) {
+      errorEl.classList.add('show');
+      inputEl.classList.add('error');
+      return;
+    }
+
+    const [h, m] = timeStr.split(':').map(Number);
+    const totalHours = h + m / 60;
+
+    // Validate 08:00 – 19:59
+    if (totalHours < 8 || totalHours >= 20) {
+      errorEl.classList.add('show');
+      inputEl.classList.add('error');
+      document.getElementById('results').classList.remove('show');
+      return;
+    }
+
+    errorEl.classList.remove('show');
+    inputEl.classList.remove('error');
+
+    const baseFootfall = parseInt(document.getElementById('footfall').value);
+    const isPromo      = document.getElementById('promoToggle').checked;
+    const isPeak       = (totalHours >= 12 && totalHours < 14);
+
+    const footfall = Math.round(baseFootfall * (isPeak ? 1.4 : 1.0));
+    const buyers   = Math.round(footfall * 0.5);
+    const browsers = footfall - buyers;
+
+    const probs = isPromo ? [0.70, 0.18, 0.12] : [0.50, 0.30, 0.20];
+    const units = probs.map(p => Math.round(buyers * p));
+    const revs  = units.map((u, i) => u * PRODUCTS[i].price);
+    const total = revs.reduce((a, b) => a + b, 0);
+
+    const hourLabel = timeStr;
+    const nextHour  = h + 1;
+    const nextLabel = nextHour < 20 ? `${String(nextHour).padStart(2,'0')}:${String(m).padStart(2,'0')}` : '20:00';
+
+    // Banner
+    document.getElementById('hbTime').textContent    = hourLabel;
+    document.getElementById('hbStatus').textContent  = `${hourLabel} – ${nextLabel} window`;
+    document.getElementById('hbRevenue').textContent = fmt(total);
+    document.getElementById('peakTag').classList.toggle('show', isPeak);
+    document.getElementById('promoTag').classList.toggle('show', isPromo);
+
+    // Stats
+    document.getElementById('sVisitors').textContent    = footfall;
+    document.getElementById('sVisitorsSub').textContent = isPeak ? '⚡ +40% peak hour boost' : 'standard footfall';
+    document.getElementById('sBuyers').textContent      = buyers;
+    document.getElementById('sBrowse').textContent      = browsers;
+
+    // Product cards
+    document.getElementById('productGrid').innerHTML = PRODUCTS.map((p, i) => `
+      <div class="product-card pc-${p.key}">
+        <div class="p-icon">${p.icon}</div>
+        <div class="p-name">${p.name}</div>
+        <div class="p-prob">${Math.round(probs[i]*100)}% of buyers · $${p.price}/unit</div>
+        <div class="p-unit-label">Units sold this hour</div>
+        <div class="p-units">${units[i]}</div>
+        <div class="p-rev">${fmt(revs[i])}</div>
+        <div class="prob-bar-bg">
+          <div class="prob-bar" style="width:${probs[i]*100}%"></div>
+        </div>
+      </div>
+    `).join('');
+
+    // Breakdown table
+    document.getElementById('breakdownRows').innerHTML = PRODUCTS.map((p, i) => `
+      <div class="breakdown-row">
+        <span style="color:${p.color}">${p.icon} ${p.name}</span>
+        <span>${Math.round(probs[i]*100)}%</span>
+        <span>${units[i]}</span>
+        <span style="color:var(--muted)">$${p.price}</span>
+        <span>${fmt(revs[i])}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('totalUnits').textContent = units.reduce((a,b)=>a+b,0);
+    document.getElementById('totalRev').textContent   = fmt(total);
+
+    const resultsEl = document.getElementById('results');
+    resultsEl.classList.add('show');
+    setTimeout(() => resultsEl.scrollIntoView({ behavior:'smooth', block:'start' }), 50);
+  }
+
+  document.getElementById('arrivalTime').addEventListener('keydown', e => {
+    if (e.key === 'Enter') runSimulation();
+  });
+</script>
+</body>
+</html>
